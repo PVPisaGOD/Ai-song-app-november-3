@@ -46,6 +46,7 @@ Simulation runs in final playback time, so things fall at 9.81 m/s² in the sped
 | --- | --- |
 | Cherries, sprinkles, nuts, banana slices, slam debris | rigid bodies (Rapier) with mass, friction, bounce and spin |
 | Doom's cape | cloth: point masses, stretch limits, gravity, wind, body collision |
+| Doom's tunic | seven hinged panels with spring and damping, blended across the cloth |
 | Chain and necklace | rope with fixed-length links that hangs as a catenary |
 | Closed sign | damped pendulum, solved with 4th-order Runge-Kutta |
 | Banana toss | a ballistic throw: launch speed solved so it lands in the hand |

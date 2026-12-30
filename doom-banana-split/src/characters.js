@@ -12,7 +12,7 @@ function ik(arm, target) {
   const E = S.clone().addScaledVector(dir, a * c).addScaledVector(perp, a * s), H = S.clone().addScaledVector(dir, d);
   up.position.copy(S); aim(up, _b.subVectors(E, S), arm.hint); fore.position.copy(E); aim(fore, _b.subVectors(H, E), arm.hint);
 }
-class Rig {
+export class Rig {
   constructor() { this.root = new THREE.Group(); this.world = new THREE.Group(); this.body = group(null, this.root); this.sp = {}; this.ropes = []; this.t = 0; }
   addTo(s) { s.add(this.root, this.world); return this; }
   /** advance the inertial followers and secondary physics by dt (final-time seconds) */
@@ -24,80 +24,6 @@ class Rig {
     this.head.rotation.set(this.hd.x, this.hd.y, this.hd.z); ik(this.aL, this.hL); ik(this.aR, this.hR); this.root.updateMatrixWorld(true); this.phys?.(dt, st);
   }
 }
-
-/* ------------------------------------------------------------------ DOOM */
-const F = { FT0: [0, .52, .38], FT1: [.28, .5, .34], FT2: [.46, .42, .14], BC: [0, .2, .5], B1: [.1, .13, .53], B2: [.28, .23, .48], B3: [.45, .3, .3], T: [.5, .06, .08], E1: [.1, .06, .42], E2: [.42, .18, .34], E3: [.41, .0, .36], E4: [.12, -.04, .42], NB: [0, .11, .55], NT: [0, -.1, .71], NW: [.12, -.12, .5], C1: [.14, -.05, .5], C2: [.46, -.02, .38], CM: [.33, -.12, .5], CL: [.43, -.27, .32], U0: [0, -.2, .52], U1: [.27, -.21, .46], N0: [0, -.16, .52] };
-const J = { L0: [0, -.35, .49], L1: [.27, -.33, .44], J1: [.42, -.3, .26], C0: [0, -.58, .47], C1: [.2, -.57, .41], J2: [.36, -.47, .24], P0: [0, -.45, .515], P1: [.15, -.45, .475] };
-const T1 = ['FT0 FT1 BC', 'FT1 B2 BC', 'BC B2 B1', 'FT1 FT2 B3', 'FT1 B3 B2', 'FT2 T B3', 'B3 T C2', 'B3 C2 E2', 'BC B1 NB', 'NB B1 C1', 'NB C1 NW', 'NB NW NT', 'NT NW N0', 'C1 C2 CM', 'C1 CM NW', 'NW CM U1', 'NW U1 U0', 'NW U0 N0', 'CM C2 CL', 'CM CL U1', 'C2 T CL', 'E3 C2 C1', 'E3 C1 E4', 'E4 C1 B1', 'E2 C2 E3'];
-const T2 = ['L0 L1 P1', 'L0 P1 P0', 'P0 P1 C1', 'P0 C1 C0', 'L1 J1 J2', 'L1 J2 P1', 'P1 J2 C1'];
-const TD = ['B1 B2 E1', 'B2 E2 E1', 'B2 B3 E2', 'B1 E1 E4', 'E1 E2 E3', 'E1 E3 E4'];
-const faceTris = (P, L) => L.flatMap(s => { const [a, b, c] = s.split(' ').map(k => P[k]); const m = p => [-p[0], p[1], p[2]]; return [[...a, ...c, ...b], [...m(a), ...m(b), ...m(c)]]; }).map(t => { // orient outward (+z)
-  const [ax, ay, az, bx, by, bz, cx, cy, cz] = t; const nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); return nz < 0 ? [ax, ay, az, cx, cy, cz, bx, by, bz] : t; });
-
-export class Doom extends Rig {
-  constructor({ cape = false } = {}) {
-    super(); this.spec = { hip: 0, L: [.82, .72, .3], R: [-.82, .72, .3] };
-    const steel = M.metal('#a9acb2', { roughness: .62 }), bright = M.metal('#b9bbc0', { roughness: .78, metalness: .55, flatShading: true, roughnessMap: null, bumpScale: .35 }), dark = M.leather('#26231f'), strap = M.leather('#171513'), brown = M.leather('#3d2c20'), rivet = M.metal('#b8bbc0', { roughness: .35 });
-    const green = M.cloth('#2f5f33'), greenD = M.cloth('#15301a'), tile = M.std('#246336', { roughness: .5, metalness: .1, bumpMap: gr('spots'), bumpScale: 1 }), black = M.std('#08080a', { roughness: .4 });
-    const B = this.body, rv = [];
-    // legs and skirt
-    for (const s of [-1, 1]) { mesh(rbox(.46, .5, .52, .03), brown, [s * .25, .3, 0], null, this.root); mesh(rbox(.49, .1, .55, .02), strap, [s * .25, .46, 0], null, this.root); mesh(rbox(.5, .09, .58, .02), strap, [s * .25, .2, 0], null, this.root); mesh(rbox(.46, .1, .62, .03), dark, [s * .25, .05, .04], null, this.root); }
-    this.flaps = []; for (let i = 0; i < 7; i++) { const x = (i - 3) * .155, g = group([x, .68, .315 - Math.abs(i - 3) * .006], B); const m = mesh(rbox(.17, .34 + (i % 2) * .05, .03, .012), green, [0, -.16, 0], [0, 0, (i - 3) * .04], g); this.flaps.push({ g, a: 0, v: 0, ph: i }); m.userData.i = i; }
-    mesh(rbox(1, .3, .5, .02), greenD, [0, .56, -.02], null, B);
-    // torso
-    mesh(rbox(1.06, .98, .56, .05), dark, [0, 1.09, 0], null, B); mesh(rbox(1.1, .1, .62, .02), strap, [0, .69, 0], null, B); mesh(rbox(.17, .13, .05, .02), steel, [0, .69, .32], null, B); mesh(rbox(.09, .06, .06, .01), black, [0, .69, .325], null, B);
-    for (const x of [-.44, -.36, .36, .44]) rv.push({ p: [x, .69, .315] });
-    const tl = []; for (let i = 0; i < 7; i++) for (let j = 0; j < 6; j++) tl.push({ p: [(i - 3) * .106, .8 + j * .098, .295], c: j % 2 ? '#ffffff' : '#e6efe6' });
-    mesh(rbox(.78, .62, .05, .02), M.std('#0c3014'), [0, 1.045, .27], null, B); inst(rbox(.098, .089, .06, .016, 2), tile, tl, B); inst(sph(.008, 8, 6), rivet, tl.map(t => ({ p: [t.p[0], t.p[1] + .028, .327] })), B, false);
-    for (const s of [-1, 1]) { mesh(rbox(.09, .72, .07, .02), strap, [s * .43, 1.08, .28], null, B); for (let k = 0; k < 6; k++) rv.push({ p: [s * .43, .8 + k * .11, .318] }); }
-    mesh(rbox(.98, .13, .14, .03), strap, [0, 1.43, .26], null, B); for (let k = 0; k < 9; k++) rv.push({ p: [(k - 4) * .085, 1.425, .333] });
-    // clasps
-    this.disc = []; for (const s of [-1, 1]) { const g = group([s * .43, 1.4, .37], B); mesh(cyl(.13, .135, .05, 36), steel, null, [Math.PI / 2, 0, 0], g); mesh(new THREE.TorusGeometry(.122, .014, 10, 36), rivet, [0, 0, .028], null, g); mesh(cyl(.075, .075, .02, 28), black, [0, 0, .028], [Math.PI / 2, 0, 0], g); mesh(sph(.03), rivet, [0, 0, .04], null, g); for (let k = 0; k < 8; k++) mesh(box(.012, .055, .012), steel, [Math.cos(k * TAU / 8) * .045, Math.sin(k * TAU / 8) * .045, .04], [0, 0, k * TAU / 8 + Math.PI / 2], g); this.disc.push(g); }
-    // cowl and lapels
-    const cw = new THREE.BufferGeometry(), cp = [], ci = [], n = 48, mm = 7, r = rng(4); const wob = Array.from({ length: n }, () => r());
-    for (let i = 0; i <= n; i++) for (let j = 0; j <= mm; j++) { const th = i / n * TAU, u = j / mm, f = Math.max(0, Math.cos(th)); const R0 = lerp(.3, .56 + .05 * wob[i % n], u); cp.push(Math.sin(th) * R0 * 1.02, 1.62 - .17 * u * u - .015 * Math.pow(f, 3) + .035 * Math.sin(u * 3.1) + .012 * Math.sin(th * 13 + u * 4), Math.cos(th) * R0 * .62 + .04); }
-    for (let i = 0; i < n; i++) for (let j = 0; j < mm; j++) { const p = i * (mm + 1) + j, q = p + mm + 1; ci.push(p, p + 1, q, q, p + 1, q + 1); }
-    cw.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cw.setAttribute('uv', new THREE.Float32BufferAttribute(cp.flatMap((_, i) => i % 3 ? [] : [cp[i] * 2, cp[i + 2] * 2]), 2)); cw.setIndex(ci); cw.computeVertexNormals(); mesh(cw, green, null, null, B);
-    for (const s of [-1, 1]) { const g = new THREE.ExtrudeGeometry(new THREE.Shape([[0, 0], [.33, .02], [.38, -.12], [.23, -.17], [.05, -.09]].map(p => new THREE.Vector2(p[0] * s, p[1]))), { depth: .025, bevelSize: .012, bevelThickness: .012, bevelSegments: 2 }); mesh(g, green, [s * .15, 1.57, .33], [-.38, s * .18, s * -.05], B); }
-    // head
-    const H = this.head = group([0, 1.6, .02], B), FG = group([0, .36, .02], H); FG.scale.setScalar(.74);
-    mesh(tris(faceTris(F, T1)), bright, null, null, FG).material.side = 2; mesh(tris(faceTris(F, TD)), M.std('#1a1a1e', { side: 2, roughness: .5, flatShading: true }), null, null, FG);
-    mesh(box(.8, .95, .3), black, [0, -.02, -.02], null, FG); mesh(rbox(.56, .085, .05, .01), black, [0, -.265, .455], null, FG); inst(rbox(.042, .045, .03, .008, 2), rivet, Array.from({ length: 7 }, (_, i) => ({ p: [(i - 3) * .073, -.258, .485 - Math.abs(i - 3) * .003] })), FG, false);
-    const jaw = this.jaw = group([0, -.1, .05], FG); mesh(tris(faceTris(J, T2)), bright, [0, .1, -.05], null, jaw); mesh(box(.5, .1, .3), black, [0, -.27, .24], null, jaw); inst(rbox(.04, .03, .03, .006, 2), rivet, Array.from({ length: 6 }, (_, i) => ({ p: [(i - 2.5) * .075, -.222, .42] })), jaw, false);
-    this.eyes = [-1, 1].map(s => { const g = group([s * .265, .07, .415], FG); g.rotation.y = s * .22; mesh(new THREE.ShapeGeometry(new THREE.Shape([[-.15, -.07], [.15, -.075], [.155, .1], [-.13, .04]].map(p => new THREE.Vector2(p[0] * s, p[1])))), M.std('#dcdad4', { side: 2, roughness: .35, emissive: '#55534e', emissiveIntensity: .35 }), null, null, g).castShadow = false;
-      const p = group([0, 0, .012], g); const pm = mesh(sph(.042), M.std('#050506', { roughness: .12 }), null, null, p); pm.scale.set(.85, 1.1, .35); mesh(sph(.011, 10, 8), new THREE.MeshBasicMaterial({ color: '#fff' }), [.014, .02, .016], null, p);
-      const lid = group([0, .085, .03], g); mesh(box(.31, .07, .035), black, [s * .01, .015, -.004], null, lid); const low = mesh(box(.3, .024, .02), black, [0, -.095, .01], [0, 0, s * .03], g); return { p, lid, low, s }; });
-    // hood
-    const hood = (inset, back) => { const g = new THREE.BufferGeometry(), P = [], U = [], I = [], A = 44, K = 16; for (let i = 0; i <= A; i++) { const th = lerp(-2.25, 2.25, i / A), c = Math.cos(th), s = Math.sin(th); for (let j = 0; j <= K; j++) { const v = j / K, k = Math.pow(1 - Math.pow(v, 2.6), .5), peak = .038 * Math.exp(-((th / .3) ** 2)) * (1 - v * .7); const fold = .012 * Math.sin(th * 9 + v * 5) * v * (1 - v) * 4; const w = 1 + .16 * Math.max(0, -c); P.push((.455 - inset + fold) * s * w * k, .04 + (.468 - inset + fold) * c * (c < 0 ? 1.15 : 1) * k + peak + .04 * v, .33 + .05 * c - v * .86); U.push(i / A * 3, v * 2); } } for (let i = 0; i < A; i++) for (let j = 0; j < K; j++) { const p = i * (K + 1) + j, q = p + K + 1; I.push(p, q, p + 1, q, q + 1, p + 1); } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return { g, P, K, A }; };
-    const HG = group([0, .36, 0], H), h1 = hood(0), h2 = hood(.045); mesh(h1.g, green, null, null, HG); mesh(h2.g, greenD, [0, 0, -.01], null, HG);
-    const rim = []; for (let i = 0; i <= h1.A; i++) { const o = i * (h1.K + 1) * 3; rim.push(V(h1.P[o] * .955, .04 + (h1.P[o + 1] - .04) * .955, h1.P[o + 2] + .005)); } mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim), 80, .034, 10), green, null, null, HG);
-    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, .55, .39), V(0, .565, .2), V(0, .555, -.05), V(0, .455, -.32)]), 20, .008, 6), greenD, null, null, HG);
-    // arms
-    const arm = s => { const S = V(s * .63, 1.42, 0), up = group(null, B), fore = group(null, B); mesh(cyl(.13, .12, .46), dark, [0, -.2, 0], null, up); mesh(rbox(.33, .24, .36, .03), steel, [0, -.16, 0], null, up); for (let k = 0; k < 3; k++) mesh(rbox(.36, .028, .39, .01), strap, [0, -.08 - k * .08, 0], null, up);
-      mesh(sph(.13), dark, null, null, fore); mesh(rbox(.44, .52, .44, .025), steel, [0, -.36, 0], null, fore); mesh(rbox(.485, .1, .485, .015), steel, [0, -.17, 0], null, fore); mesh(rbox(.47, .05, .47, .01), strap, [0, -.25, 0], null, fore); for (const z of [-1, 1]) { mesh(rbox(.36, .27, .03, .012), steel, [0, -.42, z * .225], null, fore); mesh(rbox(.03, .27, .36, .012), steel, [z * .225, -.42, 0], null, fore); }
-      const t = [], rr = []; for (let k = 0; k < 5; k++) for (const z of [-1, 1]) { t.push({ p: [(k - 2) * .085, -.635, z * .19] }, { p: [z * .19, -.635, (k - 2) * .085] }); } inst(rbox(.062, .06, .062, .012, 2), steel, t, fore); mesh(rbox(.36, .1, .36, .04), strap, [0, -.64, 0], null, fore); for (let k = 0; k < 4; k++) mesh(rbox(.083, .17, .3, .03), steel, [(k - 1.5) * .088, -.7, 0], null, fore); mesh(rbox(.1, .2, .1, .03), steel, [-s * .2, -.64, .13], [.35, 0, s * .2], fore); for (const a of [-1, 1]) for (const b of [-1, 1]) for (const z of [-1, 1]) { rr.push({ p: [a * .15, -.42 + b * .105, z * .243] }, { p: [z * .243, -.42 + b * .105, a * .15] }); } inst(sph(.012, 8, 6), rivet, rr, fore, false);
-      const pad = group([s * .76, 1.53, -.01], B); pad.rotation.z = -s * .2; for (let k = 0; k < 4; k++) { mesh(rbox(.56 - k * .02, .05, .54 - k * .02, .012), k % 2 ? strap : steel, [s * k * .03, .07 - k * .05, 0], [0, 0, -s * k * .05], pad); } for (const a of [-1, 0, 1]) rv.push(); return { S, a: .4, b: .42, pole: V(s * .55, -.9, -.35), hint: V(0, .3, 1), up, fore, pad }; };
-    this.aL = arm(1); this.aR = arm(-1); this.grip = { L: group([0, -.7, 0], this.aL.fore), R: group([0, -.7, 0], this.aR.fore) };
-    inst(sph(.014, 10, 8), rivet, rv.filter(Boolean), B, false);
-    // chain (physics)
-    const inv = new THREE.Matrix4(); this.links = new THREE.InstancedMesh(new THREE.TorusGeometry(.021, .0062, 8, 14), rivet, 24); this.links.castShadow = true; this.links.frustumCulled = false; this.world.add(this.links);
-    this.chain = new Rope(17, .76, { drag: .9, collide: p => { p.applyMatrix4(inv); const z = p.y > 1.36 ? .375 : .35; if (p.z < z) p.z = z; p.applyMatrix4(B.matrixWorld); } });
-    if (cape) { this.cape = new Cloth(13, 13, 1.12, 1.42, M.cloth('#2a5530')); this.world.add(this.cape.mesh); }
-    const iv = V(), pl = V(), windV = V(); let prevY = null;
-    this.phys = (dt, st) => {
-      inv.copy(B.matrixWorld).invert(); const A = V(-.33, 1.385, .405).applyMatrix4(B.matrixWorld), C = V(.33, 1.385, .405).applyMatrix4(B.matrixWorld); this.chain.step(A, C, dt);
-      const vy = prevY === null ? 0 : (A.y - prevY) / dt; prevY = A.y;
-      for (const f of this.flaps) { const drive = -this.ln.x * 1.0 + .05 * noise(this.t * 1.3, f.ph) - vy * .08; f.v += (-GRAVK * (f.a - drive) - 3.2 * f.v) * dt; f.a += f.v * dt; f.g.rotation.x = Math.min(.05, -Math.abs(f.a) * .9) - .04; }
-      if (this.cape) { const w = st.wind ?? 1; this.cape.step(u => pl.set(lerp(-.55, .55, u), 1.5 - .05 * Math.sin(u * Math.PI), -.3 - .05 * Math.sin(u * Math.PI)).applyMatrix4(B.matrixWorld).clone(), dt, p => windV.set(w * (.5 + .7 * noise(this.t * .9 + p.y, 3)), .1, w * (-.55 + .7 * noise(this.t * .7 + p.x, 5))), p => { iv.copy(p).applyMatrix4(inv); if (iv.z > -.33 && Math.abs(iv.x) < .62 && iv.y > .5) { iv.z = -.33; p.copy(iv.applyMatrix4(B.matrixWorld)); } if (p.y < .02) p.y = .02; }); }
-    };
-  }
-  draw(st) {
-    const o = st.mouth ?? 0; this.jaw.position.y = -.1 - o * .085; this.jaw.rotation.x = o * .16; const br = st.brow ?? .5, lid = st.lid ?? .75, [gx, gy] = st.gaze ?? [0, 0];
-    for (const e of this.eyes) { e.p.position.set(gx * .075 + e.s * -.01, gy * .035 - .012, .012); e.lid.position.y = lerp(.035, .13, lid); e.lid.rotation.z = e.s * lerp(-.05, .34, br); e.low.position.y = lerp(-.05, -.095, lid) - (st.wideEye ?? 0) * .02; }
-    const P = this.chain.p, n = this.links.count, q = new THREE.Object3D(); for (let i = 0; i < n; i++) { const u = i / (n - 1) * (P.length - 1), k = Math.min(P.length - 2, u | 0), f = u - k; q.position.lerpVectors(P[k], P[k + 1], f); _a.subVectors(P[k + 1], P[k]); q.quaternion.setFromUnitVectors(V(1, 0, 0), _a.normalize()); q.rotateX(i % 2 ? Math.PI / 2 : 0); q.scale.set(1.25, .85, 1); q.updateMatrix(); this.links.setMatrixAt(i, q.matrix); } this.links.instanceMatrix.needsUpdate = true; this.cape?.sync();
-  }
-}
-const GRAVK = 9.81 / .3; // flap stiffness = g / length
 
 /* ---------------------------------------------------------------- decal faces */
 const FACE = {

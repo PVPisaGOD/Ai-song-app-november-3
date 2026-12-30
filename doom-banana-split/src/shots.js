@@ -4,7 +4,8 @@ import { V, M, mesh, box, cyl, sph, group, clamp, lerp, ss, noise, TAU, bananaGe
 import { light, sets, jungle, slam } from './sets.js';
 import * as S2 from './sets2.js';
 import { GRAV } from './physics.js';
-import { Doom, Vendor, Bruno, Thanos } from './characters.js';
+import { Vendor, Bruno, Thanos } from './characters.js';
+import { Doom } from './doom.js';
 import { drawPlate } from './captions.js';
 
 const add = (a, b) => a.map((v, i) => v + b[i]);
