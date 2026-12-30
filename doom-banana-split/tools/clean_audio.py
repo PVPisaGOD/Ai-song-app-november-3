@@ -5,8 +5,8 @@
 The voices in the recording are mono (identical in L and R). The ambience and
 music under them are stereo. So side = (L-R)/2 contains only background, and its
 spectrum says how much background sits under the voice in mid = (L+R)/2. A Wiener
-mask subtracts that estimate. Pass --vocals to use a stem separator's (Demucs)
-vocal track in place of the mask.
+mask subtracts that estimate. Pass --vocals to use the voice track from
+tools/separate_voice.py (or Demucs) in place of the mask.
 """
 import argparse, json, os, subprocess, tempfile
 import numpy as np, soundfile as sf
@@ -34,7 +34,7 @@ gap = ~talk & ~song & (PD.sum(0) > 1e-7)
 ratio = uniform_filter1d(np.median(PM[:, gap]/(PD[:, gap]+1e-10), axis=1), 9)   # bed: mid power per unit side power
 ratio = np.clip(ratio, .3, 60)[:, None]
 if a.vocals:
-    v, _ = sf.read(a.vocals); v = v if v.ndim == 1 else v.mean(1)
+    v, vr = sf.read(a.vocals); assert vr == sr, 'vocals must be 44.1 kHz'; v = v if v.ndim == 1 else v.mean(1); v = v[int(T0*sr):]   # same trim as the recording
     voice = np.zeros(len(x)); n = min(len(v), len(x)); voice[:n] = v[:n]
 else:
     bed = ratio*uniform_filter(PD, (5, 7))
@@ -45,8 +45,13 @@ else:
     voice = istft(G*M, sr, nperseg=N, noverlap=N-H)[1][:len(x)]
     voice = np.pad(voice, (0, len(x)-len(voice)))
 rest = x-voice[:, None]
-# background level: -14 dB under speech, -7 dB between lines, untouched during the song
-g = np.where(talk, 10**(-14/20), 10**(-7/20)); g[song] = 1
+# background level under speech / between lines; untouched during the song. A real stem split is clean
+# enough to duck harder, and to leave the ape noises (which are not speech, so land in the rest) alone.
+under, between = (-20, -5) if a.vocals else (-14, -7)
+g = np.where(talk, 10**(under/20), 10**(between/20)); g[song] = 1
+if a.vocals:
+    for c in caps:
+        if c['sp'] == 'B': g[(t > c['a']-.05) & (t < c['b']+.05)] = 1
 g = uniform_filter1d(uniform_filter1d(g, 15), 15)
 y = voice[:, None]+rest*np.interp(np.arange(len(x))/sr, t, g)[:, None]
 f = int(.02*sr); y[:f] *= np.linspace(0, 1, f)[:, None]; y[-f:] *= np.linspace(1, 0, f)[:, None]

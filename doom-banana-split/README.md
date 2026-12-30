@@ -56,13 +56,13 @@ Gestures and expressions are animated by hand, not simulated.
 
 ## Audio
 
-`assets/audio.wav` is the reel's own sound, sped up 1.2x with the pitch kept. Background that was spread left and right is turned down under the voices. Sounds mixed into the exact centre with the voice cannot be split that way.
+`assets/audio.wav` is the reel's own sound, sped up 1.2x with the pitch kept. It is already finished, so you don't need to do anything here.
 
-For a stronger clean-up, separate the voice with Demucs and rebuild (needs Python, and FFmpeg with rubberband on your PATH):
+The voices were split from everything else with a neural voice separator, then mixed back with the background turned down 20 dB under speech and 5 dB between lines. The song is left as it was. To rebuild it (needs Python, and FFmpeg with rubberband on your PATH):
 ```
-pip install demucs numpy scipy soundfile
-demucs --two-stems=vocals recording.mp4
-python tools/clean_audio.py recording.mp4 --vocals separated/htdemucs/recording/vocals.wav
+pip install onnxruntime numpy scipy soundfile
+python tools/separate_voice.py recording.mp4 vocals.wav
+python tools/clean_audio.py recording.mp4 --vocals vocals.wav
 ```
 
 The audio is not in the git repository because the repository is public and the sound belongs to its creator. It is in the project zip.
