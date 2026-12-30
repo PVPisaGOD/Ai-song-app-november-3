@@ -4,8 +4,9 @@ import { initPhysics, DT } from './physics.js';
 import { SHOTS } from './shots.js';
 import { drawCaptions, drawTitle, drawPlate } from './captions.js';
 import { envs } from './sets.js';
+import { SPEED } from './util.js';
 
-export const T0 = .535, REEL = 169.627, SPEED = 1.2, DURATION = REEL / SPEED;
+export const T0 = .535, REEL = 169.627, DURATION = REEL / SPEED;
 const Q = new URLSearchParams(location.search), W = +(Q.get('w') || 720), H = Math.round(W * 16 / 9 / 2) * 2, FPS = +(Q.get('fps') || 30);
 const quality = { low: { msaa: 2, ao: 8, dof: 20, shadow: 1024 }, high: { msaa: 4, ao: 20, dof: 56, shadow: 4096 } }[Q.get('q') || 'low'];
 const out = document.getElementById('out'); out.width = W; out.height = H; const g2 = out.getContext('2d', { willReadFrequently: true });

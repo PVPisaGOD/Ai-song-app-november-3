@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { V, M, mesh, rbox, box, sph, cyl, group, inst, rng, clamp, lerp, ss, ctex, gr, rep, TAU, noise } from './util.js';
 import { Rope, Cloth } from './physics.js';
-import { Rig } from './characters.js';
+import { Rig } from './rig.js';
 
 const GRAVK = 9.81 / .3, _a = V(), ga = (x, s) => Math.exp(-((x / s) ** 2));
 

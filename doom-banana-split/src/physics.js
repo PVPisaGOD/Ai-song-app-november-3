@@ -1,4 +1,4 @@
-// All simulation runs in FINAL playback time (after the 1.2x speed-up) with real
+// All simulation runs in FINAL playback time (at SPEED in util.js) with real
 // gravity, so falling objects still accelerate at 9.81 m/s^2 in the finished video.
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';

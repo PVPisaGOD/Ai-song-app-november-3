@@ -6,6 +6,8 @@ export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const TAU = Math.PI * 2;
+/** playback speed relative to the recording; physics always runs in playback time */
+export const SPEED = 1;
 
 export function rng(seed = 1) {
   let s = (seed * 2654435761) >>> 0 || 1;
