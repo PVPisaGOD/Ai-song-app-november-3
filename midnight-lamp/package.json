@@ -1,0 +1,23 @@
+{
+  "name": "midnight-lamp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "preview": "node render.mjs --preview",
+    "render": "node render.mjs",
+    "draft": "node render.mjs --draft",
+    "test": "node tools/test_physics.mjs",
+    "impacts": "node tools/impacts.mjs",
+    "sound": "python3 tools/make_sound.py"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.19.0",
+    "@fontsource/anton": "^5.2.0",
+    "@fontsource/kalam": "^5.2.0",
+    "@fontsource/rubik": "^5.2.0",
+    "ffmpeg-static": "^5.2.0",
+    "puppeteer": "^24.0.0",
+    "three": "^0.180.0"
+  }
+}
